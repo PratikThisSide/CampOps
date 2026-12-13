@@ -179,8 +179,6 @@ CampOps/
 ├── db_config.py                      # Python Database Configuration
 │
 ├── .gitignore                        # Git Ignore Rules
-├── node_modules/                     # npm Dependencies
-├── __pycache__/                      # Python Cache
 └── README.md                         # This File
 
 ```
@@ -221,8 +219,8 @@ cd CampOps
 # Navigate to Backend directory
 cd Backend
 
-# Install Node dependencies
-npm install
+# Install Node dependencies from the lockfile
+npm ci
 
 # Return to root directory
 cd ..
