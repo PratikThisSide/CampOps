@@ -10,9 +10,9 @@
   <div class="container">
     <h1>Create Maintenance Request</h1>
     <form id="requestForm" class="form">
-      <input type="text" name="building" placeholder="Building Name" required />
-      <input type="text" name="room_number" placeholder="Room Number" required />
-      <textarea name="description" placeholder="Describe the issue..." required></textarea>
+      <input type="text" name="building" placeholder="Building Name" maxlength="100" required />
+      <input type="text" name="room_number" placeholder="Room Number" maxlength="20" required />
+      <textarea name="description" placeholder="Describe the issue..." maxlength="2000" required></textarea>
       <button type="submit" class="submit-btn">Submit Request</button>
     </form>
     <p id="responseMsg"></p>
@@ -30,7 +30,7 @@
       };
 
       try {
-        const response = await fetch('http://localhost:5000/requests', {
+        const response = await fetch('/api/requests', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(data)
