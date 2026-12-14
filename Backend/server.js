@@ -10,15 +10,36 @@ function createApp(db) {
 
   const app = express();
   app.use(cors());
-  app.use(express.json());
+  app.use(express.json({ limit: '16kb' }));
   app.use(express.static(path.join(__dirname, '../Frontend')));
 
   app.post('/api/requests', (req, res) => {
-    const { building, room_number, description } = req.body;
-
-    if (!building || !room_number || !description) {
-      return res.status(400).json({ message: 'All fields are required.' });
+    if (!req.body || typeof req.body !== 'object' || Array.isArray(req.body)) {
+      return res.status(400).json({ message: 'Request body must be a JSON object.' });
     }
+
+    const { building, room_number, description } = req.body;
+    const requestFields = [
+      ['building', building, 100],
+      ['room_number', room_number, 20],
+      ['description', description, 2000],
+    ];
+    const invalidFields = requestFields
+      .filter(([, value, maxLength]) => (
+        typeof value !== 'string' || value.trim().length === 0 || value.trim().length > maxLength
+      ))
+      .map(([name]) => name);
+
+    if (invalidFields.length > 0) {
+      return res.status(400).json({
+        message: 'Provide a non-empty value within the allowed length for each field.',
+        fields: invalidFields,
+      });
+    }
+
+    const normalizedBuilding = building.trim();
+    const normalizedRoomNumber = room_number.trim();
+    const normalizedDescription = description.trim();
 
     const email = 'alice@student.com'; // TODO: replace with the authenticated user's email.
     const getUserQuery = 'SELECT user_id FROM users WHERE email = ?';
@@ -39,7 +60,7 @@ function createApp(db) {
         VALUES (?, ?, ?, ?, ?)
       `;
 
-      db.query(insertQuery, [userId, building, room_number, description, 1], (insertError, result) => {
+      db.query(insertQuery, [userId, normalizedBuilding, normalizedRoomNumber, normalizedDescription, 1], (insertError, result) => {
         if (insertError) {
           console.error('Error inserting request:', insertError);
           return res.status(500).json({ message: 'Failed to submit request.' });
@@ -60,6 +81,14 @@ function createApp(db) {
   });
 
   app.use((err, req, res, next) => {
+    if (err.type === 'entity.parse.failed') {
+      return res.status(400).json({ message: 'Request body must contain valid JSON.' });
+    }
+
+    if (err.type === 'entity.too.large') {
+      return res.status(413).json({ message: 'Request body is too large.' });
+    }
+
     console.error(err.stack);
     res.status(500).send('Something broke!');
   });
